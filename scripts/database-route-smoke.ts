@@ -4,6 +4,7 @@
 //   3. DOC-14 能完整渲染，切結與審核欄保持未勾選。
 //   4. 自行下載的 IRB 草稿與範例不得宣稱「由資訊室／提供單位去識別化」。
 //   5. 舊草稿沒有新欄位時，視為一般申請。
+//   6. DOC-8 的論文寫作件數與「5.其他」跟著表單走，欄位名稱與官方附件2 一致。
 
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -54,8 +55,8 @@ const selfDownload: FormData = {
   research_folder_path: 'D:\\研究專用\\測試計畫',
 };
 
-// 測試資料沒有簽名，所以真的去取圖就代表有錯
-function renderTemplate(docId: 'DOC-14', data: FormData) {
+// 兩份模板的渲染方式相同，只差檔名；測試資料都沒有簽名，所以真的去取圖就代表有錯
+function renderTemplate(docId: 'DOC-8' | 'DOC-14', data: FormData) {
   const zip = new PizZip(readFileSync(resolve(__dirname, `../public/templates/${docId}.docx`)));
   const imageModule = new ImageModule({
     centered: false,
@@ -116,9 +117,31 @@ const migrated = normalizeFormData(legacy);
 assert.equal(migrated.db_access_route, 'it_request');
 assert.equal(migrated.research_folder_path, '');
 
-// 需要人工看版面時：DOC14_OUT=/某路徑/x.docx npm run smoke:database-route
+// ── 6：DOC-8 對齊官方附件2 ──
+// 底稿曾殘留別人手填的「1」，導致件數永遠印 1 件；用 2 件與「沒勾選」兩種情況守住
+const doc8 = (outcomes: FormData['outcome_type_detail']) =>
+  renderTemplate('DOC-8', { ...fixtureExemptFunded, db_access_route: 'it_request', outcome_type_detail: outcomes });
+const doc8Checked = doc8([
+  { type: 'paper_writing', count: 2, note: '', publish_date: '' },
+  { type: 'other', count: 3, note: '衛教單張', publish_date: '' },
+]);
+assert.ok(doc8Checked.text.includes('■3.論文寫作2件'), '論文寫作填 2 件就要印 2 件');
+const doc8Unchecked = doc8([]);
+assert.ok(doc8Unchecked.text.includes('□3.論文寫作___件'), '沒勾論文寫作時件數必須留底線');
+assert.ok(doc8Checked.text.includes('■5.其他3件(請簡要說明衛教單張)'), '「其他」的勾選、件數、說明都要帶入');
+assert.ok(doc8Unchecked.text.includes(`□5.其他___件(請簡要說明${'_'.repeat(22)})`), '沒勾「其他」時維持官方空白格式');
+// 勾了「其他」卻沒寫說明：件數照帶，說明留底線可手寫
+assert.ok(doc8([{ type: 'other', count: 1, note: ' ', publish_date: '' }]).text
+  .includes(`■5.其他1件(請簡要說明${'_'.repeat(22)})`));
+assert.equal(doc8Checked.text.match(/申請年度/g)?.length, 3, '三個資料庫區塊都用官方欄名「申請年度」');
+assert.ok(!doc8Checked.text.includes('資料期間'));
+if (process.env.DOC8_OUT) {
+  writeFileSync(process.env.DOC8_OUT, doc8Checked.zip.generate({ type: 'nodebuffer' }));
+}
+
+// 需要人工看版面時（DOC-8 同理用 DOC8_OUT）：DOC14_OUT=/某路徑/x.docx npm run smoke:database-route
 if (process.env.DOC14_OUT) {
   writeFileSync(process.env.DOC14_OUT, rendered.zip.generate({ type: 'nodebuffer' }));
 }
 
-console.log('[database-route-smoke] ✓ 文件分流、跑關、DOC-14 渲染、IRB 文字與舊草稿相容');
+console.log('[database-route-smoke] ✓ 文件分流、跑關、DOC-14 渲染、IRB 文字、舊草稿相容與 DOC-8 對齊附件2');

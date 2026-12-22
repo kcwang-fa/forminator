@@ -101,6 +101,19 @@ xml = xml.replace(
   '$1<w:r><w:t>{apply_date_roc}</w:t></w:r>'
 );
 
+// ===== 說明第 2 點：對齊官方附件2 的文字 =====
+// 底稿是較早的版本，跟核定版（1150206；1151112 修訂版的附件2 相同）差在兩個縮寫的寫法。
+// 用 split 計數，確保每句「剛好出現一次」才換，找不到或多處命中都直接中止。
+[
+  ['本署資訊安全管理系統(ISMS)文件之「',
+   '本署資訊安全管理系統（Information Security Management System，ISMS)文件之「'],
+  ['（Institutional Review Board，以下簡稱IRB）', '（Institutional Review Board，IRB）'],
+].forEach(([oldText, newText]) => {
+  const hits = xml.split(oldText).length - 1;
+  if (hits !== 1) throw new Error(`DOC-8 說明文字「${oldText}」預期 1 處，實得 ${hits} 處（範本可能改版）`);
+  xml = xml.replace(oldText, newText);
+});
+
 // ===== 一、申請者資料（表格 label → 下一格）=====
 xml = insertInNextCell(xml, '申請單位',  '{apply_unit}');
 xml = insertInNextCell(xml, '申請人員',  '{pi_name_zh}');
@@ -157,11 +170,25 @@ xml = replaceText(xml, '□資科中心', '{loc_data_center}資科中心');
 
 // ===== 研究成果預計處理類型 checkbox =====
 xml = replaceNth(xml, '⬛️', '{outcome_paper_writing}', 1); // 3.論文寫作
+// 底稿是別人填過的申請單，「3.論文寫作」後面的件數「1」是當時手填的，自成一個 run。
+// 不換掉的話，不管使用者填幾件、有沒有勾選，都會印成「1件」。
+// 這裡只換「論文寫作」緊鄰的下一個 run 的文字，保留該 run 的字型設定。
+// (?!<w:t[ >]) 是為了不讓比對跨過其他文字 run，避免改到別欄的「1」。
+const paperCountRe = /(<w:t[^>]*>3\.論文寫作<\/w:t><\/w:r>(?:(?!<w:t[ >])[\s\S])*?<w:t[^>]*>)1(<\/w:t>)/;
+if (!paperCountRe.test(xml)) throw new Error('DOC-8 找不到「3.論文寫作 1 件」的件數（範本可能改版）');
+xml = xml.replace(paperCountRe, '$1{outcome_paper_writing_count}$2');
 xml = replaceText(xml, '□1.提供決策___件', '{outcome_policy}1.提供決策{outcome_policy_count}件');
 xml = replaceText(xml, '□2.研究報告___件 ', '{outcome_report}2.研究報告{outcome_report_count}件 ');
 xml = replaceText(xml,
   '□4.論文發表___件(預計發表日期_________)',
   '{outcome_paper_publish}4.論文發表{outcome_paper_publish_count}件(預計發表日期{outcome_paper_publish_date})');
+
+// 5.其他：勾選、件數、說明在底稿是同一個 run，整句一次換掉。
+// 這欄曾在拆分注入腳本時漏接，使用者填的內容會無聲消失，所以找不到就直接中止。
+const otherOutcomeText = '□5.其他___件(請簡要說明______________________)';
+if (xml.split(otherOutcomeText).length !== 2) throw new Error('DOC-8 找不到「5.其他」成果類型（範本可能改版）');
+xml = xml.replace(otherOutcomeText,
+  '{outcome_other}5.其他{outcome_other_count}件(請簡要說明{outcome_other_note})');
 
 // ===== 計畫主持人 checkbox =====
 xml = replaceNth(xml, '⬛️', '{pi_same}', 1); // 同申請人員（預設）
@@ -302,9 +329,6 @@ function processDbPersonnelRoster() {
   xml = xml.slice(0, row1Start) + row1 + xml.slice(row4End);
 }
 
-// 將 header label「申請年度」改為「資料期間」
-xml = replaceText(xml, '申請年度', '資料期間');
-
 processDatabaseSection(0, '');
 processDatabaseSection(1, '_2');
 processDatabaseSection(2, '_3');
@@ -325,6 +349,14 @@ if (xml.slice(mgrSigIdx, mgrSigIdx + 300).includes('{')) {
   throw new Error('DOC-8 單位主管簽名欄被誤注入標籤，必須留白');
 }
 console.log('  ✓ 申請者簽名欄簽名注入（單位主管欄保持留白）');
+
+// 健檢：三處曾與官方附件2 不一致的地方，存檔前再確認一次
+if (xml.includes('資料期間') || xml.split('申請年度').length - 1 !== 3) {
+  throw new Error('DOC-8 三個資料庫區塊的欄位名稱必須維持官方的「申請年度」');
+}
+if (!xml.includes('{outcome_paper_writing_count}')) {
+  throw new Error('DOC-8 缺少論文寫作件數 {outcome_paper_writing_count}');
+}
 
 console.log('  ✓ 資料庫使用申請單 欄位注入');
 saveDoc(zip, xml, OUT);

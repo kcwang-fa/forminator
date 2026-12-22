@@ -145,6 +145,8 @@ export function prepareDatabaseData(data: FormData, pi: Personnel) {
     outcome_paper_publish_date: toRocDate(findOutcome('paper_publish')?.publish_date || ''),
     outcome_other: findOutcome('other') ? '■' : '□',
     outcome_other_count: findOutcome('other')?.count?.toString() || '___',
+    // 沒勾選或沒填說明時，退回官方表格的 22 格底線，列印後仍可手寫
+    outcome_other_note: findOutcome('other')?.note?.trim() || '______________________',
 
     // DOC-7（保密切結書，逐人）/ DOC-8（資料庫使用申請單）共同人員清冊：
     // 帶入除 PI 外的所有已填人員。注意 DOC-7 是 PER_PERSON_DOCS，DOC-8 是表格 loop。
