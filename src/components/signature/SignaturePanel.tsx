@@ -52,7 +52,8 @@ export default function SignaturePanel() {
   const personnel: Personnel[] = watch('personnel') ?? [];
   const reviewType = watch('review_type');
   const outputCategories = watch('output_categories') ?? [];
-  const activeDocs = resolveActivePlan(reviewType, outputCategories).docs;
+  const databaseRoute = watch('db_access_route');
+  const activeDocs = resolveActivePlan(reviewType, outputCategories, databaseRoute).docs;
   const { piCandidates, duplicateNames } = validatePersonnel(personnel);
 
   // 簽名板 Modal 目前在幫第幾位人員簽（null = 關閉）

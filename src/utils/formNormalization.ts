@@ -322,6 +322,9 @@ export function normalizeFormData(data: MaybeLegacyFormData | null | undefined):
     privacy_during: normalizePrivacyText(next.privacy_during, LEGACY_PRIVACY_DEFAULTS.privacy_during),
     privacy_after: normalizePrivacyText(next.privacy_after, LEGACY_PRIVACY_DEFAULTS.privacy_after),
     privacy_withdrawal: normalizePrivacyText(next.privacy_withdrawal, LEGACY_PRIVACY_DEFAULTS.privacy_withdrawal),
+    // 舊草稿沒有這個欄位（或值不合法）時，一律視為原本唯一的「一般申請」流程
+    db_access_route: next.db_access_route === 'self_download' ? 'self_download' : 'it_request',
+    research_folder_path: next.research_folder_path || '',
     apply_year_start: globalApplyYearStart,
     apply_year_end: globalApplyYearEnd,
     database_requests: normalizedDatabaseRequests,

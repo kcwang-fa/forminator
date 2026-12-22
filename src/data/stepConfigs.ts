@@ -46,7 +46,7 @@ export const STEP_CONFIGS: Record<WizardStepKey, StepConfig> = {
   },
   database: {
     title: '資料庫申請',
-    hint: '這一步會影響資料庫申請單、資料庫簽呈、個資表與應用系統維護單。',
-    affectedDocs: ['DOC-7', 'DOC-8', 'DOC-9', 'DOC-10', 'DOC-11'],
+    hint: '填寫要使用的系統與欄位，內容會帶入資料庫相關文件。',
+    affectedDocs: ['DOC-7', 'DOC-8', 'DOC-9', 'DOC-10', 'DOC-11', 'DOC-14'],
   },
 };

@@ -211,6 +211,8 @@ export const fixtureExemptFunded: FormData = {
   has_coordination: false,
 
   // 資料庫申請
+  db_access_route: 'it_request',
+  research_folder_path: '',
   apply_unit: '疫情中心第三科',
   research_purpose_type: 'no_fund_research',
   research_purpose_other_detail: '',

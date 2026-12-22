@@ -44,10 +44,11 @@ function getRequestTitle(request: DatabaseRequest | undefined, index: number) {
 interface DatabaseRequestCardProps {
   index: number;
   canRemove: boolean;
+  showFieldPurposes: boolean; // 欄位申請目的只有使用申請單（DOC-8）會用到，自行下載時不顯示
   onRemove: () => void;
 }
 
-export function DatabaseRequestCard({ index, canRemove, onRemove }: DatabaseRequestCardProps) {
+export function DatabaseRequestCard({ index, canRemove, showFieldPurposes, onRemove }: DatabaseRequestCardProps) {
   const { control, getValues, setValue } = useFormStore();
   const { message } = App.useApp();
   const request = useWatch({ control, name: `database_requests.${index}` }) as DatabaseRequest | undefined;
@@ -245,7 +246,7 @@ export function DatabaseRequestCard({ index, canRemove, onRemove }: DatabaseRequ
           />
         )}
 
-        {fieldNames.length > 0 && (
+        {showFieldPurposes && fieldNames.length > 0 && (
           <Collapse
             size="small"
             items={[{

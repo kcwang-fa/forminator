@@ -48,10 +48,12 @@ export function IrbCommonFields({
   const { message, modal } = App.useApp();
   const screening = useWatch({ control, name: 'review_screening' });
   const recruitSubjects = useWatch({ control, name: 'recruit_subjects' });
+  const databaseRoute = useWatch({ control, name: 'db_access_route' });
   const privacyContext = useMemo(() => ({
     review_screening: screening,
     recruit_subjects: Boolean(recruitSubjects),
-  }), [screening, recruitSubjects]);
+    db_access_route: databaseRoute,
+  }), [screening, recruitSubjects, databaseRoute]);
   const privacyAssessment = useMemo(
     () => assessPrivacyDraftInputs(privacyContext),
     [privacyContext],

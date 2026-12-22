@@ -13,8 +13,9 @@ export function useDocumentGeneration() {
   const { getValues, watch } = useFormStore();
   const reviewType = watch('review_type');
   const outputCategories = watch('output_categories') ?? [];
+  const databaseRoute = watch('db_access_route');
   // 預選文件 = review_type 全集 ∩ 勾選的成果類別
-  const activeDocs = resolveActivePlan(reviewType, outputCategories).docs;
+  const activeDocs = resolveActivePlan(reviewType, outputCategories, databaseRoute).docs;
 
   const [selectedDocs, setSelectedDocs] = useState<DocId[]>(() => activeDocs);
   const [generating, setGenerating] = useState(false);

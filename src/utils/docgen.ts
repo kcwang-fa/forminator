@@ -32,6 +32,7 @@ import { DOC_NAMES, type DocId } from '../data/defaults';
 import { buildBudgetRowsByYear, calcTotalYear, buildBudgetSummaryYears, isPersonnel, isBusiness, isCapital } from './budgetCalc';
 import { EXEMPT_MAP } from './docgenMaps';
 import { prepareDatabaseData } from './docgen/database';
+import { prepareDoc14Data } from './docgen/doc14';
 import { preparePersonnelAppendix } from './docgen/personnelAppendix';
 import { prepareScheduleData } from './docgen/schedule';
 import { prepareIrb002_1Data } from './docgen/irb0021';
@@ -346,6 +347,7 @@ export function prepareCommonData(data: FormData) {
     ...prepareIrb002_1Data(data),
     ...prepareProjectTypeData(data),
     ...prepareDatabaseData(data, pi),
+    ...prepareDoc14Data(data),
     ...prepareScheduleData(data),
     ...prepareMiscPlaceholders(data, pi),
     ...preparePersonnelAppendix(data),

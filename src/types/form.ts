@@ -7,6 +7,11 @@ export type ReviewTypeSource = 'default' | 'screening' | 'manual';
 // review_type 決定「IRB 那一包是哪幾份文件」，OutputCategory 決定「整體要產出哪幾類成果」。
 // 配置（每類涵蓋的文件與步驟）放在 data/planConfigs.ts 的 OUTPUT_CATEGORY_CONFIGS。
 export type OutputCategory = 'research_plan' | 'irb' | 'database';
+// 防疫資料庫的「資料取得方式」（依 1151112 修訂之員工研究計畫使用申請作業說明）：
+//   - it_request    一般申請：上簽核定後，由資訊室擷取並去識別化再交付
+//   - self_download 自行下載：業務權責單位且有系統權限者自行下載，改由單位內第三方審核（第四點之(四)）
+// 兩者要送的文件完全不同，對應關係在 data/planConfigs.ts 的 DATABASE_ROUTE_DOCS。
+export type DatabaseAccessRoute = 'it_request' | 'self_download';
 export type ExemptCategory = 'public_non_interactive' | 'public_info' | 'public_policy' | 'education' | 'minimal_risk';
 // IRB-003 簡易審查案件申請表的「研究類別」勾選項（A~I，每個值＝表單上一個勾選格）。
 // 命名刻意對齊 inject-doc13.cjs 的 24 個 placeholder（{irb003_a}、{irb003_b1}…），
@@ -479,6 +484,8 @@ export interface FormData {
   has_coordination: boolean;
 
   // §2.2.7 資料庫申請
+  db_access_route: DatabaseAccessRoute; // 資料取得方式（Step1 選；決定產出 DOC-7~11 或 DOC-14）
+  research_folder_path: string;         // 研究專用資料夾路徑（只有自行下載的 DOC-14 用，選填）
   apply_unit: string;
   research_purpose_type: ResearchPurposeType;
   research_purpose_other_detail: string;

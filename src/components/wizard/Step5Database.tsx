@@ -7,7 +7,7 @@
 // 子元件 / 共用樣式 / 通用小元件已抽到 ./Step5Database/ 子資料夾。
 
 import { useEffect, useState } from 'react';
-import { Button, Card, Checkbox, Collapse, DatePicker, Form, Input, InputNumber, Radio, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Checkbox, Collapse, DatePicker, Form, Input, InputNumber, Radio, Tag, Typography } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { Controller, useFieldArray, useWatch } from 'react-hook-form';
 import dayjs from 'dayjs';
@@ -39,6 +39,9 @@ const OUTCOME_TYPE_OPTIONS: { value: OutcomeType; label: string }[] = [
 export default function Step5Database() {
   const { control, setValue } = useFormStore();
   const { fields, append, remove } = useFieldArray({ control, name: 'database_requests' });
+  // 自行下載只產「研究資料使用審核表」，用不到的欄位（申請單位、期限、成果類型…）整塊不顯示，
+  // 已填過的值仍留在表單裡，切回「向資訊室申請」時不會不見。
+  const isSelfDownload = useWatch({ control, name: 'db_access_route' }) === 'self_download';
   const researchPurposeType = useWatch({ control, name: 'research_purpose_type' });
   const outcomeTypes = useWatch({ control, name: 'outcome_type' }) || [];
   const outcomeTypeDetails = useWatch({ control, name: 'outcome_type_detail' }) || [];
@@ -78,9 +81,26 @@ export default function Step5Database() {
       <div>
         <h3 style={{ marginBottom: 8 }}>資料庫申請</h3>
         <Text type="secondary">
-          先填基本資訊，再填寫申請系統。下方彙整預覽會隨系統內容自動更新。
+          {isSelfDownload
+            ? '填寫下載資料的系統與欄位，內容會帶入研究資料使用審核表。'
+            : '先填基本資訊，再填寫申請系統。下方彙整預覽會隨系統內容自動更新。'}
         </Text>
       </div>
+
+      {isSelfDownload ? (
+        <Alert
+          type="info"
+          showIcon
+          title="目前選擇「自行下載」"
+          description="審核表的研究期限會帶入計畫期間，送審前請對照 IRB 許可書。去識別化檢核與審核結果會留白，完成後再由執行同仁、第三方審核人與單位主管勾選簽章。要改取得方式，請回到第 1 步。"
+        />
+      ) : (
+        <Alert
+          type="info"
+          showIcon
+          title="送件前請先評估所需資料的範圍與數量，並洽資訊室確認擷取資料的衍生費用。"
+        />
+      )}
 
       <Card
         size="small"
@@ -89,16 +109,18 @@ export default function Step5Database() {
       >
         <div style={sectionStackStyle}>
           <div style={twoColumnStyle}>
-            <Controller
-              name="apply_unit"
-              control={control}
-              rules={{ required: '請輸入申請單位' }}
-              render={({ field, fieldState }) => (
-                <Form.Item label="申請單位" required validateStatus={fieldState.error ? 'error' : ''} help={fieldState.error?.message}>
-                  <Input {...field} placeholder="例：北區管制中心" />
-                </Form.Item>
-              )}
-            />
+            {!isSelfDownload && (
+              <Controller
+                name="apply_unit"
+                control={control}
+                rules={{ required: '請輸入申請單位' }}
+                render={({ field, fieldState }) => (
+                  <Form.Item label="申請單位" required validateStatus={fieldState.error ? 'error' : ''} help={fieldState.error?.message}>
+                    <Input {...field} placeholder="例：北區管制中心" />
+                  </Form.Item>
+                )}
+              />
+            )}
 
             <Controller
               name="irb_number"
@@ -112,6 +134,7 @@ export default function Step5Database() {
             />
           </div>
 
+          {!isSelfDownload && (
           <Controller
             name="research_purpose_type"
             control={control}
@@ -139,8 +162,9 @@ export default function Step5Database() {
               </Form.Item>
             )}
           />
+          )}
 
-          {researchPurposeType === 'other' && (
+          {!isSelfDownload && researchPurposeType === 'other' && (
             <Controller
               name="research_purpose_other_detail"
               control={control}
@@ -157,9 +181,9 @@ export default function Step5Database() {
             <Controller
               name="apply_date"
               control={control}
-              rules={{ required: '請選擇申請日期' }}
+              rules={{ required: '請選擇日期' }}
               render={({ field, fieldState }) => (
-                <Form.Item label="申請日期" required validateStatus={fieldState.error ? 'error' : ''} help={fieldState.error?.message}>
+                <Form.Item label={isSelfDownload ? '填表日期' : '申請日期'} required validateStatus={fieldState.error ? 'error' : ''} help={fieldState.error?.message}>
                   <DatePicker
                     value={field.value ? dayjs(field.value) : null}
                     onChange={(d) => field.onChange(d?.format('YYYY-MM-DD') || '')}
@@ -169,6 +193,19 @@ export default function Step5Database() {
               )}
             />
 
+            {isSelfDownload && (
+              <Controller
+                name="research_folder_path"
+                control={control}
+                render={({ field }) => (
+                  <Form.Item label="研究專用資料夾路徑" tooltip="選填；留空時審核表會印出底線，可列印後手寫">
+                    <Input {...field} placeholder="存放加密研究資料的資料夾位置" />
+                  </Form.Item>
+                )}
+              />
+            )}
+
+            {!isSelfDownload && (
             <Controller
               name="analysis_deadline"
               control={control}
@@ -187,8 +224,11 @@ export default function Step5Database() {
                 </Form.Item>
               )}
             />
+            )}
           </div>
 
+          {!isSelfDownload && (
+          <>
           <div style={twoColumnStyle}>
             <Controller
               name="retention_deadline"
@@ -238,6 +278,8 @@ export default function Step5Database() {
               )}
             />
           </div>
+          </>
+          )}
         </div>
       </Card>
 
@@ -252,7 +294,9 @@ export default function Step5Database() {
       >
         <div style={sectionStackStyle}>
           <Text type="secondary">
-            每張卡代表一個申請系統。先填系統與擷取條件，再補欄位；DOC-8 欄位目的有需要再展開。
+            {isSelfDownload
+              ? '每張卡代表一個系統。先填系統與擷取條件，再補欄位；請只列 IRB 核定使用的欄位。'
+              : '每張卡代表一個申請系統。先填系統與擷取條件，再補欄位；DOC-8 欄位目的有需要再展開。'}
           </Text>
 
           <div>
@@ -261,11 +305,13 @@ export default function Step5Database() {
                 key={field.id}
                 index={index}
                 canRemove={fields.length > 1}
+                showFieldPurposes={!isSelfDownload}
                 onRemove={() => remove(index)}
               />
             ))}
           </div>
 
+          {!isSelfDownload && (
           <Form.Item
             label="資料庫預定使用範圍彙整預覽"
             tooltip="系統會依各申請系統的明細自動整理預覽文字。"
@@ -277,9 +323,12 @@ export default function Step5Database() {
               readOnly
             />
           </Form.Item>
+          )}
         </div>
       </Card>
 
+      {!isSelfDownload && (
+      <>
       <Card size="small" title="研究成果處理類型">
         <div style={sectionStackStyle}>
           <Controller
@@ -392,6 +441,8 @@ export default function Step5Database() {
           ),
         }]}
       />
+      </>
+      )}
     </div>
   );
 }

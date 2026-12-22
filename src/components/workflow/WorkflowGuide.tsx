@@ -12,8 +12,9 @@ export default function WorkflowGuide() {
   const { watch } = useFormStore();
   const reviewType = watch('review_type');
   const outputCategories = watch('output_categories') ?? [];
+  const databaseRoute = watch('db_access_route');
   const consentDesign = watch('expedited_consent_design');
-  const active = resolveActivePlan(reviewType, outputCategories);
+  const active = resolveActivePlan(reviewType, outputCategories, databaseRoute);
 
   // 跑關流程依勾選的成果類別過濾：整關文件都沒被選到就整關隱藏，保留的關卡內也只留會產出的文件。
   const activeDocSet = new Set<string>(active.docs);

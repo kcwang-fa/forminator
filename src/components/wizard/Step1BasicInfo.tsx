@@ -1,7 +1,7 @@
 // ===== 第 1 頁：基本資訊 =====
 
 import { useCallback, useEffect, useState } from 'react';
-import { Form, Input, DatePicker, Button, Select, Space, Tag, Checkbox, Alert, App } from 'antd';
+import { Form, Input, DatePicker, Button, Select, Space, Tag, Checkbox, Radio, Alert, App } from 'antd';
 import { RobotOutlined } from '@ant-design/icons';
 import { Controller } from 'react-hook-form';
 import { useFormStore } from '../../hooks/useFormStore';
@@ -37,6 +37,7 @@ export default function Step1BasicInfo() {
   const titleZh = watch('project_title_zh');
   const outputCategories = watch('output_categories') ?? [];
   const irbSelected = outputCategories.includes('irb');
+  const databaseSelected = outputCategories.includes('database');
   const reviewType = watch('review_type');
   const reviewTypeSource = watch('review_type_source');
   const projectType = watch('project_type');
@@ -139,6 +140,38 @@ export default function Step1BasicInfo() {
           </Form.Item>
         )}
       />
+
+      {/* 資料取得方式：放在第 1 步而不是資料庫步驟，因為它除了決定產出哪些資料庫文件，
+          也會影響第 4 步 IRB 隱私保護的草稿與範例，要在寫 IRB 之前就先選好。 */}
+      {databaseSelected && (
+        <Controller
+          name="db_access_route"
+          control={control}
+          render={({ field }) => (
+            <Form.Item
+              label="資料怎麼取得"
+              extra="研究涉及個人資料才需要申請；只用公開資料或次級統計資料時，可取消勾選上方的「資料庫申請」。"
+            >
+              <Radio.Group value={field.value} onChange={(event) => field.onChange(event.target.value)}>
+                <Space orientation="vertical" size={4}>
+                  <Radio value="it_request">
+                    向資訊室申請
+                    <span style={{ fontSize: 12, color: '#888', marginLeft: 8 }}>
+                      沒有系統權限或非業務權責，例如碩博士研究、區管中心研究
+                    </span>
+                  </Radio>
+                  <Radio value="self_download">
+                    自行下載
+                    <span style={{ fontSize: 12, color: '#888', marginLeft: 8 }}>
+                      屬業務權責單位且有系統權限；免向資訊室申請，改由單位內第三方審核
+                    </span>
+                  </Radio>
+                </Space>
+              </Radio.Group>
+            </Form.Item>
+          )}
+        />
+      )}
 
       {/* 審查類型（IRB 那一包的設定入口）：先讓使用者直接選——知道要選哪種的人一步到位。
           不確定的人再用下方「審查類型小幫手」逐項勾選由系統建議。

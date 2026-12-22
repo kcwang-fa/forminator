@@ -6,9 +6,9 @@
 // 新手提示：
 //   - 要新增計畫類型 → 在 PLAN_CONFIGS 加一個 key，其他地方不需動
 //   - 模板尚未備妥時先設 ready: false，UI 會自動顯示 disabled
-//   - docs 只能填 DocId（'DOC-1' ~ 'DOC-8'），填錯 TypeScript 會報錯
+//   - docs 只能填 DocId（見 defaults.ts 的 DOC_NAMES），填錯 TypeScript 會報錯
 
-import type { ReviewType, WorkflowStep, OutputCategory } from '../types/form';
+import type { ReviewType, WorkflowStep, OutputCategory, DatabaseAccessRoute } from '../types/form';
 import type { DocId } from './defaults';
 import { DOCS_WITHOUT_TEMPLATE } from './defaults';
 
@@ -25,6 +25,23 @@ export interface PlanConfig {
 
 export const WIZARD_STEP_KEYS = ['basic', 'personnel', 'research', 'irb', 'budget', 'database'] as const;
 export type WizardStepKey = typeof WIZARD_STEP_KEYS[number];
+
+// ─── 自行下載路徑的跑關步驟（三種審查類型共用）─────────────────────────────
+// 依 1151112 修訂作業說明第四點之(四)。寫成共用常數，之後修訂只要改這一處。
+// 不必在這裡判斷路徑：WorkflowGuide 只顯示「文件有在產出清單內」的關卡，
+// 選一般申請時 DOC-14 不產出，這關會自動隱藏；反之第 3、4 關會自動隱藏。
+const selfDownloadReviewStep: WorkflowStep = {
+  step: 3,
+  title: '單位內部第三方審核',
+  description: 'IRB 通過後，自行下載研究資料並加密存放於研究專用資料夾，連同研究資料使用審核表送單位內非研究團隊的第三方審核，再由單位主管核決；通過後才能開始分析。若需勾稽資科中心的署外單位資料，請另依資科中心規定提出申請，並將加密檔案提供疫情中心交付。',
+  documents: ['DOC-14'],
+  refDocuments: [{ label: 'IRB 審查許可書' }],
+  signatureNotes: [
+    '去識別化執行紀錄：完成後由執行同仁勾選並簽章',
+    '內部第三方審核：由非研究團隊的同仁勾選並簽章',
+    '單位主管：核決並簽章；審核表併同研究計畫留存備查',
+  ],
+};
 
 // ─── 免審：署內資料庫回溯性研究 ────────────────────────────────────────────
 const exemptWorkflowSteps: WorkflowStep[] = [
@@ -60,7 +77,7 @@ const exemptWorkflowSteps: WorkflowStep[] = [
   {
     step: 3,
     title: '資料庫申請上簽',
-    description: 'IRB 通過後，將資料庫申請簽呈（DOC-9）連同使用申請單、保密切結書、個人資料利用申請表送單位主管、資料權責單位及資訊室、企劃組，一層核定',
+    description: 'IRB 通過後，先評估所需資料的範圍與數量，並洽資訊室確認擷取資料的衍生費用；再將資料庫申請簽呈（DOC-9）連同使用申請單、保密切結書、個人資料利用申請表送單位主管、資料權責單位及資訊室、企劃組，一層核定',
     documents: ['DOC-9', 'DOC-7', 'DOC-8', 'DOC-10'],
     refDocuments: [{ label: 'IRB 審查許可書' }],
     signatureNotes: [
@@ -79,6 +96,7 @@ const exemptWorkflowSteps: WorkflowStep[] = [
       'DOC-11 應用系統維護單：申請單位核章 + 業務／系統權責單位審查',
     ],
   },
+  selfDownloadReviewStep,
 ];
 
 // ─── 簡易審查（簡審）跑關流程骨架 ──────────────────────────────────────────────
@@ -120,7 +138,7 @@ const expeditedWorkflowSteps: WorkflowStep[] = [
   {
     step: 3,
     title: '資料庫申請上簽',
-    description: 'IRB 通過後，將資料庫申請簽呈（DOC-9）連同使用申請單、保密切結書、個人資料利用申請表送單位主管、資料權責單位及資訊室、企劃組，一層核定',
+    description: 'IRB 通過後，先評估所需資料的範圍與數量，並洽資訊室確認擷取資料的衍生費用；再將資料庫申請簽呈（DOC-9）連同使用申請單、保密切結書、個人資料利用申請表送單位主管、資料權責單位及資訊室、企劃組，一層核定',
     documents: ['DOC-9', 'DOC-7', 'DOC-8', 'DOC-10'],
     refDocuments: [{ label: 'IRB 審查許可書' }],
     signatureNotes: [
@@ -139,6 +157,7 @@ const expeditedWorkflowSteps: WorkflowStep[] = [
       'DOC-11 應用系統維護單：申請單位核章 + 業務／系統權責單位審查',
     ],
   },
+  selfDownloadReviewStep,
 ];
 
 // ─── 一般審查跑關流程 ──────────────────────────────────────────────────────
@@ -181,7 +200,7 @@ const fullWorkflowSteps: WorkflowStep[] = [
   {
     step: 3,
     title: '資料庫申請上簽',
-    description: 'IRB 通過後，將資料庫申請簽呈（DOC-9）連同使用申請單、保密切結書、個人資料利用申請表送單位主管、資料權責單位及資訊室、企劃組，一層核定',
+    description: 'IRB 通過後，先評估所需資料的範圍與數量，並洽資訊室確認擷取資料的衍生費用；再將資料庫申請簽呈（DOC-9）連同使用申請單、保密切結書、個人資料利用申請表送單位主管、資料權責單位及資訊室、企劃組，一層核定',
     documents: ['DOC-9', 'DOC-7', 'DOC-8', 'DOC-10'],
     refDocuments: [{ label: 'IRB 審查許可書' }],
     signatureNotes: [
@@ -200,6 +219,7 @@ const fullWorkflowSteps: WorkflowStep[] = [
       'DOC-11 應用系統維護單：申請單位核章 + 業務／系統權責單位審查',
     ],
   },
+  selfDownloadReviewStep,
 ];
 
 // ─── 所有計畫類型配置 ───────────────────────────────────────────────────────
@@ -208,7 +228,7 @@ export const PLAN_CONFIGS: Record<ReviewType, PlanConfig> = {
     id: 'exempt',
     label: '免審',
     description: '署內資料庫回溯性研究（免審）',
-    docs: ['DOC-1', 'DOC-2', 'DOC-3', 'DOC-4', 'DOC-5', 'DOC-6', 'DOC-7', 'DOC-8', 'DOC-9', 'DOC-10', 'DOC-11'],
+    docs: ['DOC-1', 'DOC-2', 'DOC-3', 'DOC-4', 'DOC-5', 'DOC-6', 'DOC-7', 'DOC-8', 'DOC-9', 'DOC-10', 'DOC-11', 'DOC-14'],
     wizardStepKeys: ['basic', 'personnel', 'research', 'irb', 'budget', 'database'],
     workflowSteps: exemptWorkflowSteps,
     ready: true,
@@ -221,7 +241,7 @@ export const PLAN_CONFIGS: Record<ReviewType, PlanConfig> = {
     id: 'expedited',
     label: '簡易審查',
     description: '署內資料庫回溯性研究（簡易審查）',
-    docs: ['DOC-1', 'DOC-2', 'DOC-3', 'DOC-4', 'DOC-6', 'DOC-7', 'DOC-8', 'DOC-9', 'DOC-10', 'DOC-11', 'DOC-12', 'DOC-13'],
+    docs: ['DOC-1', 'DOC-2', 'DOC-3', 'DOC-4', 'DOC-6', 'DOC-7', 'DOC-8', 'DOC-9', 'DOC-10', 'DOC-11', 'DOC-12', 'DOC-13', 'DOC-14'],
     wizardStepKeys: ['basic', 'personnel', 'research', 'irb', 'budget', 'database'],
     workflowSteps: expeditedWorkflowSteps,
     // ✅ 已開放（簡審 Phase 3）：模板（DOC-12/13.docx）+ docgen（prepareExpeditedData / prepareIrb002_1Data）
@@ -234,7 +254,7 @@ export const PLAN_CONFIGS: Record<ReviewType, PlanConfig> = {
     id: 'full',
     label: '一般審查',
     description: '一般審查計畫',
-    docs: ['DOC-1', 'DOC-2', 'DOC-3', 'DOC-4', 'DOC-6', 'DOC-7', 'DOC-8', 'DOC-9', 'DOC-10', 'DOC-11', 'DOC-12'],
+    docs: ['DOC-1', 'DOC-2', 'DOC-3', 'DOC-4', 'DOC-6', 'DOC-7', 'DOC-8', 'DOC-9', 'DOC-10', 'DOC-11', 'DOC-12', 'DOC-14'],
     wizardStepKeys: ['basic', 'personnel', 'research', 'irb', 'budget', 'database'],
     workflowSteps: fullWorkflowSteps,
     ready: true,
@@ -281,9 +301,17 @@ export const OUTPUT_CATEGORY_CONFIGS: Record<OutputCategory, OutputCategoryConfi
   database: {
     label: '資料庫申請',
     description: '資料庫使用申請相關文件',
-    docs: ['DOC-7', 'DOC-8', 'DOC-9', 'DOC-10', 'DOC-11'],
+    // 兩種資料取得方式的聯集；實際產出哪幾份由 DATABASE_ROUTE_DOCS 再篩一次
+    docs: ['DOC-7', 'DOC-8', 'DOC-9', 'DOC-10', 'DOC-11', 'DOC-14'],
     steps: ['basic', 'personnel', 'database'],
   },
+};
+
+// 資料取得方式 → 資料庫類別實際要產的文件。
+// 自行下載免走資訊室申請，也不用簽資料庫保密切結書（DOC-7），所以只剩審核表一份。
+const DATABASE_ROUTE_DOCS: Record<DatabaseAccessRoute, DocId[]> = {
+  it_request: ['DOC-7', 'DOC-8', 'DOC-9', 'DOC-10', 'DOC-11'],
+  self_download: ['DOC-14'],
 };
 
 export interface ResolvedPlan {
@@ -308,13 +336,22 @@ export interface ResolvedPlan {
 // 未勾任何類別時，誠實地回傳「只有基本資訊、零文件」，與 Step1 的「請至少選擇一項」警告一致——
 // 不偷偷退回全選，否則畫面顯示全部取消、背後卻仍當全選跑，會自相矛盾。
 // （正常情況預設三項全勾，只有使用者刻意全部取消才會走到這裡。）
-export function resolveActivePlan(reviewType: ReviewType, categories: OutputCategory[]): ResolvedPlan {
+//
+// 第三個軸 databaseRoute（資料取得方式）只影響資料庫那包：一般申請產 DOC-7~11，自行下載只產 DOC-14。
+// 刻意設成必填參數：漏傳時 TypeScript 會直接報錯，避免某個畫面忘了跟著切換。
+export function resolveActivePlan(
+  reviewType: ReviewType,
+  categories: OutputCategory[],
+  databaseRoute: DatabaseAccessRoute,
+): ResolvedPlan {
   const planConfig = getPlanConfig(reviewType);
   const stepSet = new Set<WizardStepKey>(['basic']);
   const docSet = new Set<DocId>();
   for (const c of categories) {
     OUTPUT_CATEGORY_CONFIGS[c].steps.forEach((s) => stepSet.add(s));
-    OUTPUT_CATEGORY_CONFIGS[c].docs.forEach((d) => docSet.add(d));
+    // 資料庫類別依取得方式挑文件，其他類別維持整包
+    const categoryDocs = c === 'database' ? DATABASE_ROUTE_DOCS[databaseRoute] : OUTPUT_CATEGORY_CONFIGS[c].docs;
+    categoryDocs.forEach((d) => docSet.add(d));
   }
   return {
     planConfig,

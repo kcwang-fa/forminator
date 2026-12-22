@@ -4,9 +4,10 @@
 // 中途退出 2）。Step4 的 IrbCommonFields 把它們做成可勾選清單：使用者勾要套用的範例 → 一鍵帶入對應
 // 的 privacy_during / privacy_after / privacy_withdrawal 欄位 → 再手動調整（滿足「勾選後可手動調整」）。
 //
+// 例外：標「自行下載」的那一則是依 1151112 修訂作業說明第四點之(四)自擬，不是範本原有的舉例。
 // 注入 DOC-12 / DOC-5 的是最終的自由文字（privacy_*），不是這些範例本身——這裡只是「填寫輔助」。
 
-import type { FormData, ReviewDataIdentifiability } from '../../../types/form';
+import type { DatabaseAccessRoute, FormData, ReviewDataIdentifiability } from '../../../types/form';
 
 export type PrivacySection = 'during' | 'after' | 'withdrawal';
 export type PrivacyExampleLevel = 'recommended' | 'caution' | 'incompatible';
@@ -21,6 +22,8 @@ export interface PrivacyExample {
   forbidsSpecimen?: boolean;
   requiresContactOrRecruitment?: boolean;
   requiresNoContactOrRecruitment?: boolean;
+  // 只適用某一種資料取得方式的範例；與第 1 步的選擇不同時標「請確認」
+  requiresDatabaseRoute?: DatabaseAccessRoute;
   conflictGroup?: string;
   conflictValue?: string;
 }
@@ -30,7 +33,18 @@ export const PRIVACY_EXAMPLES: PrivacyExample[] = [
   {
     section: 'during',
     text: '依本署「防疫資料庫員工研究計畫使用申請作業說明」之規定，研究資料由資訊室執行擷取及去識別化作業，資訊室依本署ISMS資安規定之程序與表單，將資料交付申請者，研究者不會接觸到個資。',
-    tags: ['去識別化資料庫'],
+    tags: ['去識別化資料庫', '向資訊室申請'],
+    requiresDatabaseRoute: 'it_request',
+    recommendedFor: ['provider_deidentified_unidentifiable'],
+    incompatibleFor: ['identifiable_or_linkable', 'public_or_legally_open'],
+    forbidsSpecimen: true,
+  },
+  {
+    // 自行下載版：不可沿用上一則「由資訊室去識別化」，實際流程沒有經過資訊室
+    section: 'during',
+    text: '依本署「防疫資料庫員工研究計畫使用申請作業說明」之規定，研究資料由具系統權限之業務權責單位人員自行下載，下載之資料已去識別化，研究者無法辨識特定個人；資料經單位內部非研究團隊之第三方審核通過後始進行研究，並加密存放於研究專用資料夾，僅限計畫人員存取。',
+    tags: ['去識別化資料庫', '自行下載'],
+    requiresDatabaseRoute: 'self_download',
     recommendedFor: ['provider_deidentified_unidentifiable'],
     incompatibleFor: ['identifiable_or_linkable', 'public_or_legally_open'],
     forbidsSpecimen: true,
@@ -100,7 +114,7 @@ export const PRIVACY_EXAMPLES: PrivacyExample[] = [
 
 export function assessPrivacyExample(
   example: PrivacyExample,
-  data: Pick<FormData, 'review_screening' | 'recruit_subjects'>,
+  data: Pick<FormData, 'review_screening' | 'recruit_subjects' | 'db_access_route'>,
 ): { level: PrivacyExampleLevel; message: string } {
   const identifiability = data.review_screening.data_identifiability;
   const hasSpecimen = data.review_screening.specimen_use_types.length > 0;
@@ -114,6 +128,9 @@ export function assessPrivacyExample(
   }
   if (identifiability && example.incompatibleFor?.includes(identifiability)) {
     return { level: 'incompatible', message: '這段文字與目前選擇的資料可識別性不一致。' };
+  }
+  if (example.requiresDatabaseRoute && example.requiresDatabaseRoute !== data.db_access_route) {
+    return { level: 'caution', message: '與第 1 步選擇的資料取得方式不同，請確認實際流程。' };
   }
   if (example.requiresNoContactOrRecruitment && hasContactOrRecruitment) {
     return { level: 'incompatible', message: '目前涉及接觸或招募研究對象，不宜直接宣稱無法個別抽離。' };

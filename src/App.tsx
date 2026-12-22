@@ -93,7 +93,8 @@ function AppInner({ form, llmSettings, setLLMSettings, contentRef }: AppInnerPro
   // （本專案開啟 React Compiler，會自動 memo，不需手寫 useMemo）
   const reviewType = form.watch('review_type');
   const outputCategories = form.watch('output_categories') ?? [];
-  const active = resolveActivePlan(reviewType, outputCategories);
+  const databaseRoute = form.watch('db_access_route');
+  const active = resolveActivePlan(reviewType, outputCategories, databaseRoute);
   const planConfig = active.planConfig;
   const screens = Grid.useBreakpoint();
   const isDesktop = !!screens.lg;

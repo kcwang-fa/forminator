@@ -19,7 +19,7 @@ import { prepareIrb002_1Data } from '../src/utils/docgen/irb0021';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const templatePath = resolve(__dirname, '../public/templates/DOC-12.docx');
 
-const active = resolveActivePlan('full', ['irb']);
+const active = resolveActivePlan('full', ['irb'], 'it_request');
 assert.equal(active.planConfig.ready, true);
 assert.deepEqual(active.docs, ['DOC-3', 'DOC-4', 'DOC-6', 'DOC-12']);
 assert.ok(!active.docs.includes('DOC-13'), '一般審不得包含簡審專用 IRB-003');

@@ -96,7 +96,17 @@ export function assessPrivacyDraftInputs(
   return { identifiabilityConfirmed, cautions };
 }
 
-function identifiabilityLead(identifiability: ReviewDataIdentifiability | ''): string {
+function identifiabilityLead(data: FormData): string {
+  const identifiability = data.review_screening.data_identifiability;
+  // 自行下載防疫資料庫時沒有「提供單位去識別化後交付」這一段，改寫成符合實際流程的句子。
+  // 只在素材是資料庫時才換，避免影響病歷、檢體等其他來源。
+  if (
+    data.db_access_route === 'self_download'
+    && identifiability === 'provider_deidentified_unidentifiable'
+    && inferMaterialScenario(data.review_screening) === 'database'
+  ) {
+    return '研究資料由具系統權限之業務權責單位人員自行下載，下載之資料已去識別化，研究團隊無法辨識特定個人，並經單位內部第三方審核通過後始進行研究';
+  }
   return IDENTIFIABILITY_PRIVACY_LEAD[identifiability || 'unknown'];
 }
 
@@ -135,7 +145,7 @@ export function buildPrivacyDraftFromScreening(
   return {
     privacy_during: compactLines([
       MATERIAL_PRIVACY_LEAD[scenario],
-      identifiabilityLead(identifiability),
+      identifiabilityLead(data),
       '研究期間資料儲存於符合本署資安規範之核准分析環境，僅限經授權之研究人員基於研究目的存取',
       screening.is_minimal_risk === true && scenario === 'new_data'
         ? '研究程序限於經核准之最低風險方式'
@@ -177,7 +187,7 @@ const DATA_SOURCE_LEAD: Record<MaterialScenario, string> = {
 export function buildDataSourceDraftFromScreening(data: FormData): string {
   const screening = data.review_screening;
   const source = DATA_SOURCE_LEAD[inferMaterialScenario(screening)];
-  const handling = identifiabilityLead(screening.data_identifiability);
+  const handling = identifiabilityLead(data);
   return compactLines([source, handling]);
 }
 

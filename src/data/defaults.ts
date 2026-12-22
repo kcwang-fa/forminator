@@ -4,7 +4,8 @@ import type { FormData, Personnel, Education, WorkHistory, Project, BudgetItem, 
 
 // 草稿檔格式版本。新增／移除 FormData 欄位時往上升，匯出的 JSON 會帶上它。
 // 1.10.0（2026-09-11）：MulticenterSite 新增署外中心主持人 5 欄（pi_name/pi_title/pi_unit/pi_phone/is_lead_pi）。
-export const SDD_VERSION = '1.10.0';
+// 1.11.0（2026-12-22）：新增 db_access_route（資料取得方式）與 research_folder_path。
+export const SDD_VERSION = '1.11.0';
 
 export const emptyEducation: Education = {
   degree: '',
@@ -268,6 +269,8 @@ export const defaultFormData: FormData = {
   has_coordination: false,
 
   // 資料庫申請 — MVP 預設
+  db_access_route: 'it_request',  // 預設走一般申請，舊草稿匯入後行為不變
+  research_folder_path: '',
   apply_unit: '',
   research_purpose_type: 'no_fund_research',
   research_purpose_other_detail: '',
@@ -319,9 +322,10 @@ export const DOC_NAMES = {
   //    在那之前 planConfigs.expedited 維持 ready:false，UI 不會讓使用者真的下載。
   'DOC-12': 'IRB-002-1 人體研究計畫申請表',  // 簡審 + 一般審共用
   'DOC-13': 'IRB-003 簡易審查案件申請表',    // 簡審專用
+  'DOC-14': '研究資料使用審核表',            // 資料庫「自行下載」路徑專用，取代 DOC-7~11
 } as const;
 
-// DocId = DOC_NAMES 的所有 key 組成的 union 型別（'DOC-1' | 'DOC-2' | … | 'DOC-13'）。
+// DocId = DOC_NAMES 的所有 key 組成的 union 型別（'DOC-1' | 'DOC-2' | … | 'DOC-14'）。
 // 不用手寫，會跟著上面那張表自動長大。
 export type DocId = keyof typeof DOC_NAMES;
 
@@ -330,5 +334,5 @@ export type DocId = keyof typeof DOC_NAMES;
 //（見 planConfigs.ts 的 resolveActivePlan），避免使用者選了卻 fetch 404。
 // 新增計畫類型時，若某份文件的 inject 腳本 / docgen 還沒做好，先把它的 DocId 放進這個陣列；
 // 等模板產出、docgen 接好後再移除，文件就會自動出現在可生成清單裡。
-// 目前 DOC-1~13 全部備妥（DOC-12/13 已於簡審 Phase 1+2 接完、Phase 3 開放），故為空陣列。
+// 目前 DOC-1~14 全部備妥（DOC-12/13 已於簡審 Phase 1+2 接完、Phase 3 開放），故為空陣列。
 export const DOCS_WITHOUT_TEMPLATE: DocId[] = [];

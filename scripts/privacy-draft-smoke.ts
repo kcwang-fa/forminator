@@ -125,9 +125,15 @@ const incompatibleExample = assessPrivacyExample(
   identifiableMedicalRecord,
 );
 assert.equal(incompatibleExample.level, 'incompatible');
+// 用內容找範例而不是寫死編號：之後在清單中間插入新範例時，這條測試才不會誤報
+const withdrawalConflicts = PRIVACY_EXAMPLES
+  .map((example, index) => ({ example, index }))
+  .filter(({ example }) => example.conflictGroup === 'withdrawal-disposition');
+assert.equal(withdrawalConflicts.length, 2);
+const [notRemovable, destroyOnWithdrawal] = withdrawalConflicts;
 assert.equal(
-  findPrivacyExampleConflict(new Set([7]), 8),
-  PRIVACY_EXAMPLES[7],
+  findPrivacyExampleConflict(new Set([notRemovable.index]), destroyOnWithdrawal.index),
+  notRemovable.example,
   '「不可個別抽離」與「退出即全數銷毀」不得同時勾選',
 );
 

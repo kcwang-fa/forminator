@@ -50,4 +50,7 @@ export const SIGNATURE_FIELDS: SignatureFieldSpec[] = [
   { docId: 'DOC-11', field: '申請單位核章／權責單位審查',         signer: 'manual_only', autoEmbed: false, note: '走公文核章流程' },
   { docId: 'DOC-12', field: '單位主管簽章',                       signer: 'manual_only', autoEmbed: false, note: '列印後送單位主管核章' },
   { docId: 'DOC-13', field: '單位主管簽章',                       signer: 'manual_only', autoEmbed: false, note: '列印後送單位主管核章' },
+  // DOC-14 連「執行同仁」也不自動嵌簽名：那是做完去識別化後的切結，要由實際執行的人事後親簽
+  { docId: 'DOC-14', field: '執行同仁簽章',                       signer: 'manual_only', autoEmbed: false, note: '完成去識別化檢核後親簽' },
+  { docId: 'DOC-14', field: '內部第三方審核人／單位主管簽章',     signer: 'manual_only', autoEmbed: false, note: '審核人須為非研究團隊同仁' },
 ];
