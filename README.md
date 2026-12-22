@@ -70,14 +70,14 @@ AI 翻譯與摘要功能支援兩種 LLM 服務。使用者在網頁右上角「
 
 | 服務 | 模型 | 取得 API Key |
 |------|------|-------------|
-| Groq | Qwen3 32B | [Groq Console](https://console.groq.com/keys) |
+| Groq | Qwen3.8 27B | [Groq Console](https://console.groq.com/keys) |
 | Google Gemini | Gemini 2.5 Flash-Lite | [Google AI Studio](https://aistudio.google.com/apikey) |
 
 後端環境變數（本地開發或自架部署時使用）：
 
 ```bash
 export GROQ_API_KEY=your_key_here      # 後端 fallback
-export GROQ_MODEL=qwen/qwen3.6-27b     # 可選，預設值
+export GROQ_MODEL=qwen/qwen3.8-27b     # 可選，預設值
 ```
 
 > qwen3 會輸出 `<think>...</think>` 思考標籤，後端會先清除再用 regex 提取 JSON。
